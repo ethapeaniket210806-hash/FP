@@ -1,0 +1,6 @@
+{
+  "best_model_name": "Random Forest",
+  "best_auc": 0.6874,
+  "test_samples": 24000,
+  "features_count": 82
+}
