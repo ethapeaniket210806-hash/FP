@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Delay Prediction Using Classification Techniques - Home{% endblock %}
+{% block header_title %}Project Overview &amp; Architecture{% endblock %}
+
+{% block content %}
+{% include "components/intro_animation.html" %}
+<div style="display: flex; flex-direction: column; gap: 36px;">
+
+    <!-- HERO SECTION WITH INTEGRATED AIRPORT COVER IMAGE -->
+    <section class="glass-card" style="
+        padding: 56px 48px;
+        background: linear-gradient(135deg, rgba(5, 8, 7, 0.90) 0%, rgba(13, 23, 17, 0.85) 50%, rgba(0, 255, 136, 0.12) 100%), 
+                    url('{{ url_for('static', filename='images/airport-hero.png') }}') center/cover no-repeat;
+        border-color: rgba(0, 255, 136, 0.4);
+        position: relative;
+    ">
+        <div style="max-width: 880px; display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <span class="badge badge-success">Data Science Capstone</span>
+                <span class="badge" style="background: rgba(18, 53, 36, 0.8); border: 1px solid var(--border-green); color: var(--text-muted);">
+                    Kaggle US DOT 2015 Dataset
+                </span>
+                <span class="badge" style="background: rgba(0, 210, 211, 0.15); border: 1px solid #00D2D3; color: #00D2D3;">
+                    Zero Data Leakage Protocol
+                </span>
+            </div>
+
+            <h1 style="font-size: 2.8rem; font-weight: 800; line-height: 1.15; color: #F4FFF5;">
+                Flight Delay Prediction Using <span style="color: #00FF88;">Classification Techniques</span>
+            </h1>
+
+            <p style="font-size: 1.1rem; color: #8EA695; line-height: 1.7;">
+                An end-to-end Machine Learning web application engineered for rigorous predictive modeling of scheduled commercial flight delays. 
+                Featuring four benchmarked supervised classifiers, leak-free scikit-learn preprocessing pipelines, 
+                a Power BI-style multi-dimensional interactive analytics dashboard, and historical root-cause intelligence.
+            </p>
+
+            <div style="display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap;">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    Explore Live Dashboard
+                </a>
+                <a href="{{ url_for('predict_page') }}" class="btn btn-secondary btn-lg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Test Flight Prediction
+                </a>
+                <a href="{{ url_for('models_page') }}" class="btn btn-outline btn-lg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    View Model Comparison
+                </a>
+                <a href="{{ url_for('delay_analysis') }}" class="btn btn-outline btn-lg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                    Delay Reasons Analysis
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- KEY PROJECT HIGHLIGHTS KPI ROW -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Target Definition</span>
+                <div class="kpi-icon">🎯</div>
+            </div>
+            <div class="kpi-value font-mono" style="font-size: 1.55rem; color: #00FF88;">&gt; 15 Mins</div>
+            <div class="kpi-subtext">Official FAA / DOT arrival delay threshold</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Classifiers Evaluated</span>
+                <div class="kpi-icon">🤖</div>
+            </div>
+            <div class="kpi-value font-mono">4 Models</div>
+            <div class="kpi-subtext">Decision Tree, Random Forest, Logistic Reg, Naive Bayes</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Best Classifier</span>
+                <div class="kpi-icon">🏆</div>
+            </div>
+            <div class="kpi-value" style="font-size: 1.35rem; color: #00FF88;">
+                {{ best_model.best_model_name|default('Random Forest') }}
+            </div>
+            <div class="kpi-subtext">ROC-AUC: {{ best_model.roc_auc|default(0.6874)|string }} on test split</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Analytics Dashboard</span>
+                <div class="kpi-icon">📊</div>
+            </div>
+            <div class="kpi-value font-mono">Power BI Style</div>
+            <div class="kpi-subtext">100% dynamic Plotly charts &amp; carrier tables</div>
+        </div>
+    </div>
+
+    <!-- 4 CORE CAPABILITIES CARDS -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+        <div class="glass-card" style="padding: 24px;">
+            <div style="font-size: 1.8rem; margin-bottom: 12px;">🛡️</div>
+            <h3 style="font-size: 1.1rem; color: #F4FFF5; margin-bottom: 8px;">Zero Data Leakage</h3>
+            <p style="font-size: 0.88rem; color: #8EA695; line-height: 1.6;">
+                Strictly isolates pre-departure inputs. All post-flight variables (actual departure time, wheels-off, arrival delay, and post-flight causes) are strictly excluded from prediction pipelines.
+            </p>
+        </div>
+
+        <div class="glass-card" style="padding: 24px;">
+            <div style="font-size: 1.8rem; margin-bottom: 12px;">⚡</div>
+            <h3 style="font-size: 1.1rem; color: #F4FFF5; margin-bottom: 8px;">Power BI-Style Dashboard</h3>
+            <p style="font-size: 0.88rem; color: #8EA695; line-height: 1.6;">
+                Multi-dimensional slicing by Airline, Month, Day of Week, Origin, and Destination. When filters update, all KPI cards, 8 Plotly charts, and carrier summary tables recalculate instantly.
+            </p>
+        </div>
+
+        <div class="glass-card" style="padding: 24px;">
+            <div style="font-size: 1.8rem; margin-bottom: 12px;">🧠</div>
+            <h3 style="font-size: 1.1rem; color: #F4FFF5; margin-bottom: 8px;">Multi-Model Inference</h3>
+            <p style="font-size: 0.88rem; color: #8EA695; line-height: 1.6;">
+                Switch dynamically between Decision Tree, Random Forest, Logistic Regression, and Gaussian Naive Bayes to compare individual algorithmic classifications, probabilities, and feature weights.
+            </p>
+        </div>
+
+        <div class="glass-card" style="padding: 24px;">
+            <div style="font-size: 1.8rem; margin-bottom: 12px;">📋</div>
+            <h3 style="font-size: 1.1rem; color: #F4FFF5; margin-bottom: 8px;">Historical Delay Reasons</h3>
+            <p style="font-size: 0.88rem; color: #8EA695; line-height: 1.6;">
+                Deep post-flight root-cause breakdown across standard BTS categories: Late Aircraft, Carrier, Air System (NAS), Weather, and Security with 7 interactive Plotly charts.
+            </p>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

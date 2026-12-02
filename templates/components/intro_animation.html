@@ -1,0 +1,561 @@
+<!-- AEROPREDICT CINEMATIC 5-SECOND AIRPLANE INTRO ANIMATION -->
+<!-- COMPLETELY SELF-CONTAINED: REMOVES ITSELF FROM DOM AFTER 5 SECONDS OR ON SKIP -->
+<style>
+#cinematicIntroOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999999;
+    background-color: #030705;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    opacity: 1;
+    transition: opacity 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: auto;
+    user-select: none;
+    perspective: 1200px;
+}
+
+/* =========================================================
+   1. MOVING DARK STORM CLOUDS BACKGROUND
+   ========================================================= */
+.intro-storm-bg {
+    position: absolute;
+    top: -10%;
+    left: -15%;
+    width: 130%;
+    height: 120%;
+    background-image: 
+        linear-gradient(180deg, rgba(3, 7, 5, 0.55) 0%, rgba(5, 15, 10, 0.35) 50%, rgba(3, 7, 5, 0.75) 100%),
+        url("{{ url_for('static', filename='images/storm_clouds.jpg') }}");
+    background-size: cover;
+    background-position: center;
+    filter: brightness(0.65) contrast(1.3) saturate(0.85);
+    animation: stormCloudsDrift 14s ease-in-out infinite alternate;
+    z-index: 1;
+}
+
+@keyframes stormCloudsDrift {
+    0% { transform: scale(1.0) translate(0px, 0px); }
+    50% { transform: scale(1.08) translate(-25px, -15px); }
+    100% { transform: scale(1.03) translate(-45px, -8px); }
+}
+
+/* Atmospheric vignette & mist layer */
+.intro-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 35%, rgba(3, 7, 5, 0.7) 75%, rgba(2, 5, 3, 0.96) 100%);
+    box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.95);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Subtle storm mist streaks */
+.intro-mist-layer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 60%, rgba(0, 255, 136, 0.08) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 2;
+    animation: mistPulse 3s ease-in-out infinite alternate;
+}
+
+@keyframes mistPulse {
+    0% { opacity: 0.4; transform: translateX(-20px); }
+    100% { opacity: 0.85; transform: translateX(25px); }
+}
+
+/* Lightning flash screen flash */
+#introFlashOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(185, 255, 220, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 0.05s ease-out;
+}
+
+/* =========================================================
+   2. PROMINENT COMMERCIAL AIRLINER FLIGHT ANIMATION
+   ========================================================= */
+.intro-flight-stage {
+    position: absolute;
+    inset: 0;
+    perspective: 1000px;
+    z-index: 4;
+    pointer-events: none;
+}
+
+/* Main airplane flight container with dynamic keyframes */
+#introAirplane {
+    position: absolute;
+    top: 42%;
+    left: 0;
+    width: min(780px, 80vw);
+    height: auto;
+    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.95))
+            drop-shadow(0 0 25px rgba(0, 255, 136, 0.3));
+    transform-origin: 50% 50%;
+    /* 5-second cinematic flight animation */
+    animation: airlinerFlightPath 5.0s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    will-change: transform, opacity;
+}
+
+#introAirplane img {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: contrast(1.15) brightness(1.05);
+}
+
+/* Jet Engine Exhaust Glowing Trails */
+.engine-exhaust-glow {
+    position: absolute;
+    width: 140px;
+    height: 14px;
+    border-radius: 9999px;
+    background: linear-gradient(270deg, rgba(0, 255, 136, 0.85) 0%, rgba(0, 210, 211, 0.45) 50%, transparent 100%);
+    filter: blur(4px);
+    box-shadow: 0 0 20px #00FF88;
+    animation: jetExhaustFlicker 0.12s infinite alternate;
+}
+
+.engine-exhaust-left {
+    bottom: 30%;
+    left: 28%;
+}
+
+.engine-exhaust-right {
+    bottom: 22%;
+    left: 36%;
+}
+
+@keyframes jetExhaustFlicker {
+    0% { opacity: 0.7; transform: scaleX(0.92); }
+    100% { opacity: 1.0; transform: scaleX(1.18); }
+}
+
+/* Flashing Wingtip & Fuselage Strobe Beacons */
+.strobe-beacon {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.beacon-red {
+    top: 36%;
+    left: 6%;
+    background: #FF1744;
+    box-shadow: 0 0 12px #FF1744, 0 0 24px #FF1744;
+    animation: beaconBlink 0.8s infinite;
+}
+
+.beacon-green {
+    top: 48%;
+    right: 22%;
+    background: #00FF66;
+    box-shadow: 0 0 12px #00FF66, 0 0 24px #00FF66;
+    animation: beaconBlink 0.8s infinite;
+}
+
+.beacon-white {
+    top: 24%;
+    left: 35%;
+    background: #FFFFFF;
+    box-shadow: 0 0 16px #FFFFFF, 0 0 35px #00FF88;
+    animation: strobeFlash 1.1s infinite;
+}
+
+@keyframes beaconBlink {
+    0%, 100% { opacity: 0.2; transform: scale(0.8); }
+    50% { opacity: 1.0; transform: scale(1.4); }
+}
+
+@keyframes strobeFlash {
+    0%, 90%, 100% { opacity: 0; }
+    92%, 96% { opacity: 1.0; transform: scale(1.8); }
+}
+
+/* 
+   EXACT FLIGHT TIMELINE:
+   0.0s - 1.0s: Enters prominently from the left, banking slightly, clearly visible
+   1.0s - 2.5s: Slices across center of screen with realistic aerodynamic banking
+   2.5s - 4.0s: Passes behind the title reveal, moving to upper right background
+   4.0s - 5.0s: Reaches upper right horizon as intro fades out
+*/
+@keyframes airlinerFlightPath {
+    /* 0.0s: Entering rapidly from left */
+    0% {
+        transform: translate3d(-60vw, 22vh, 60px) rotate(-9deg) scale(0.9);
+        opacity: 0.95;
+    }
+    /* 1.0s: Fully on screen, prominent commercial airliner */
+    20% {
+        transform: translate3d(-10vw, 14vh, 120px) rotate(-6deg) scale(1.18);
+        opacity: 1;
+    }
+    /* 1.8s: Mid-screen banking */
+    36% {
+        transform: translate3d(15vw, 6vh, 90px) rotate(-3deg) scale(1.12);
+        opacity: 1;
+    }
+    /* 2.5s: Center-right, passing behind title */
+    50% {
+        transform: translate3d(40vw, -2vh, 40px) rotate(1deg) scale(0.98);
+        opacity: 0.95;
+    }
+    /* 3.5s: Cruising in background behind title */
+    70% {
+        transform: translate3d(68vw, -12vh, -80px) rotate(4deg) scale(0.82);
+        opacity: 0.85;
+    }
+    /* 4.5s - 5.0s: Upper right distance */
+    90% {
+        transform: translate3d(92vw, -20vh, -160px) rotate(6deg) scale(0.70);
+        opacity: 0.65;
+    }
+    100% {
+        transform: translate3d(108vw, -25vh, -220px) rotate(7deg) scale(0.60);
+        opacity: 0.4;
+    }
+}
+
+/* =========================================================
+   3. METALLIC 3D TITLE REVEAL (2.5s - 4.0s)
+   ========================================================= */
+#introTitleStage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) perspective(1000px);
+    text-align: center;
+    width: 92%;
+    max-width: 1080px;
+    pointer-events: none;
+    z-index: 6; /* IN FRONT OF AIRPLANE (AIRPLANE PASSES BEHIND IT) */
+    opacity: 0;
+    will-change: opacity, transform, filter;
+    /* Appears at 2.4s */
+    animation: titleRevealSequence 5.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes titleRevealSequence {
+    0%, 46% { /* 0.0s - 2.3s: Hidden */
+        opacity: 0;
+        transform: translate(-50%, -50%) perspective(1000px) scale(0.88) translateY(20px);
+        filter: blur(10px);
+    }
+    54% { /* 2.7s: Snappy metallic pop-in */
+        opacity: 1;
+        transform: translate(-50%, -50%) perspective(1000px) scale(1.02) translateY(0);
+        filter: blur(0px);
+    }
+    75% { /* 3.75s: Steady crystal clear */
+        opacity: 1;
+        transform: translate(-50%, -50%) perspective(1000px) scale(1.0) translateY(0);
+        filter: blur(0px);
+    }
+    90%, 100% { /* 4.5s+: Fades with overlay */
+        opacity: 0.95;
+        transform: translate(-50%, -50%) perspective(1000px) scale(1.01);
+    }
+}
+
+/* Category pill badge */
+.intro-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    border-radius: 9999px;
+    background: rgba(13, 35, 23, 0.75);
+    border: 1px solid rgba(0, 255, 136, 0.5);
+    color: #00FF88;
+    font-size: clamp(0.72rem, 1.1vw, 0.85rem);
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    box-shadow: 0 0 25px rgba(0, 255, 136, 0.28);
+}
+
+.intro-pill-badge::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #00FF88;
+    box-shadow: 0 0 10px #00FF88, 0 0 20px #00FF88;
+    animation: radarBlink 1.2s infinite ease-in-out;
+}
+
+@keyframes radarBlink {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.3); }
+}
+
+/* Large 3D Metallic Title */
+.intro-metallic-title {
+    font-size: clamp(3.4rem, 8.8vw, 6.8rem);
+    font-weight: 950;
+    letter-spacing: 0.16em;
+    line-height: 0.95;
+    margin: 0;
+    padding: 0;
+    text-transform: uppercase;
+    position: relative;
+    display: inline-block;
+    /* Brushed chrome metallic silver gradient */
+    background: linear-gradient(
+        180deg, 
+        #FFFFFF 0%, 
+        #F0F6F2 20%, 
+        #A8BDB1 42%, 
+        #FFFFFF 50%, 
+        #658170 70%, 
+        #D5E3DB 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    /* 3D extrusion shadows and neon-green glow edges */
+    filter: drop-shadow(0 2px 0 #1b3827)
+            drop-shadow(0 4px 0 #0d2116)
+            drop-shadow(0 0 35px rgba(0, 255, 136, 0.85))
+            drop-shadow(0 0 80px rgba(0, 255, 136, 0.45));
+}
+
+/* Dramatic Green Light Sweep Animation */
+.intro-metallic-title::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 80%;
+    height: 100%;
+    background: linear-gradient(
+        90deg, 
+        transparent 0%, 
+        rgba(0, 255, 136, 0.2) 20%, 
+        rgba(255, 255, 255, 0.9) 50%, 
+        rgba(0, 255, 136, 0.7) 70%, 
+        transparent 100%
+    );
+    transform: skewX(-25deg);
+    pointer-events: none;
+    animation: greenLightSweep 5.0s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes greenLightSweep {
+    0%, 54% { left: -150%; opacity: 0; }
+    55% { opacity: 1; }
+    72% { left: 160%; opacity: 1; }
+    73%, 100% { left: 160%; opacity: 0; }
+}
+
+/* Subtitle */
+.intro-subtitle-text {
+    font-size: clamp(0.9rem, 2.2vw, 1.45rem);
+    font-weight: 750;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    color: #E2ECE5;
+    margin-top: 16px;
+    line-height: 1.4;
+    text-shadow: 0 0 20px rgba(0, 255, 136, 0.85), 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.intro-subtitle-text span {
+    color: #00FF88;
+    text-shadow: 0 0 25px rgba(0, 255, 136, 1.0);
+}
+
+/* =========================================================
+   4. SKIP BUTTON & 5-SECOND PROGRESS BAR
+   ========================================================= */
+#introSkipBtn {
+    position: absolute;
+    top: 24px;
+    right: 28px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    background: rgba(10, 22, 15, 0.8);
+    border: 1px solid rgba(0, 255, 136, 0.55);
+    border-radius: 9999px;
+    color: #E6F3EB;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(0, 255, 136, 0.2);
+}
+
+#introSkipBtn:hover {
+    background: rgba(0, 255, 136, 0.2);
+    border-color: #00FF88;
+    color: #00FF88;
+    box-shadow: 0 6px 26px rgba(0, 255, 136, 0.45);
+    transform: translateY(-2px);
+}
+
+#introProgressBar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    width: 0%;
+    background: linear-gradient(90deg, #123524, #00FF88, #85FFB2);
+    box-shadow: 0 0 16px #00FF88;
+    z-index: 50;
+    animation: progressBarFill 5.0s linear forwards;
+}
+
+@keyframes progressBarFill {
+    0% { width: 0%; }
+    100% { width: 100%; }
+}
+</style>
+
+<div id="cinematicIntroOverlay" aria-label="AeroPredict Cinematic Opening Animation">
+    <!-- Moving Dark Storm Clouds Background -->
+    <div class="intro-storm-bg"></div>
+    <div class="intro-vignette"></div>
+    <div class="intro-mist-layer"></div>
+    <div id="introFlashOverlay"></div>
+
+    <!-- Skip Intro Button -->
+    <button id="introSkipBtn" type="button" title="Skip Intro (or press ESC)">
+        <span>Skip Intro</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+        </svg>
+    </button>
+
+    <!-- Prominent Commercial Airliner Flight Stage -->
+    <div class="intro-flight-stage">
+        <div id="introAirplane">
+            <!-- Authentic Commercial Passenger Airliner Cutout -->
+            <img src="{{ url_for('static', filename='images/airliner_clean.png') }}" alt="Commercial Passenger Airliner">
+            
+            <!-- Dual Jet Engine Glowing Exhaust Trails -->
+            <div class="engine-exhaust-glow engine-exhaust-left"></div>
+            <div class="engine-exhaust-glow engine-exhaust-right"></div>
+
+            <!-- Wingtip and Strobe Navigation Beacons -->
+            <div class="strobe-beacon beacon-red" title="Port Red Beacon"></div>
+            <div class="strobe-beacon beacon-green" title="Starboard Green Beacon"></div>
+            <div class="strobe-beacon beacon-white" title="Fuselage Strobe Beacon"></div>
+        </div>
+    </div>
+
+    <!-- 3D Metallic Title Reveal (Positioned in front of airplane flight path) -->
+    <div id="introTitleStage">
+        <div class="intro-pill-badge">
+            Machine Learning Flight Intelligence
+        </div>
+        <h1 class="intro-metallic-title">AEROPREDICT</h1>
+        <p class="intro-subtitle-text">
+            FLIGHT DELAY <span>PREDICTION</span>
+        </p>
+    </div>
+
+    <!-- 5-Second Timeline Indicator -->
+    <div id="introProgressBar"></div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    const overlay = document.getElementById('cinematicIntroOverlay');
+    if (!overlay) return;
+
+    const skipBtn = document.getElementById('introSkipBtn');
+    const flashOverlay = document.getElementById('introFlashOverlay');
+    let isClosed = false;
+
+    // Atmospheric Lightning Flash Controller
+    function flashLightning() {
+        if (isClosed || !flashOverlay) return;
+        flashOverlay.style.opacity = '0.45';
+        setTimeout(function() {
+            if (isClosed) return;
+            flashOverlay.style.opacity = '0.08';
+            setTimeout(function() {
+                if (isClosed) return;
+                flashOverlay.style.opacity = '0.55';
+                setTimeout(function() {
+                    if (isClosed) return;
+                    flashOverlay.style.opacity = '0';
+                }, 70);
+            }, 50);
+        }, 60);
+    }
+
+    // Dynamic lightning flashes timed with flight passage
+    const flashTimer1 = setTimeout(flashLightning, 1200); // 1.2s: Plane passes through storm clouds
+    const flashTimer2 = setTimeout(flashLightning, 2600); // 2.6s: Synchronized with metallic title reveal
+
+    // Smooth teardown and permanent DOM removal
+    function dismissIntro(immediate) {
+        if (isClosed) return;
+        isClosed = true;
+
+        clearTimeout(flashTimer1);
+        clearTimeout(flashTimer2);
+        clearTimeout(autoFadeTimer);
+        clearTimeout(autoRemoveTimer);
+
+        window.removeEventListener('keydown', handleKey);
+
+        const fadeDuration = immediate ? 250 : 650;
+        overlay.style.transition = 'opacity ' + (fadeDuration / 1000) + 's cubic-bezier(0.4, 0, 0.2, 1)';
+        overlay.style.opacity = '0';
+        overlay.style.pointerEvents = 'none';
+
+        setTimeout(function() {
+            if (overlay && overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+        }, fadeDuration + 50);
+    }
+
+    function handleKey(e) {
+        if (e.key === 'Escape' || e.code === 'Space') {
+            dismissIntro(true);
+        }
+    }
+
+    skipBtn.addEventListener('click', function() {
+        dismissIntro(true);
+    });
+    window.addEventListener('keydown', handleKey);
+
+    // EXACT 5-SECOND TIMELINE:
+    // At 4.2s: Smooth fade-out begins
+    const autoFadeTimer = setTimeout(function() {
+        if (!isClosed) {
+            overlay.style.opacity = '0';
+            overlay.style.pointerEvents = 'none';
+        }
+    }, 4200);
+
+    // At 5.0s: Completely remove overlay from DOM, revealing original homepage
+    const autoRemoveTimer = setTimeout(function() {
+        dismissIntro(false);
+    }, 5000);
+
+})();
+</script>

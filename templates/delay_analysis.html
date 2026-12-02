@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Historical Flight Delay Reasons Analysis{% endblock %}
+{% block header_title %}Historical Delay Root-Cause Intelligence{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 28px;">
+
+    <!-- PAGE HEADER -->
+    <div class="glass-card" style="padding: 24px; background: #0A110D;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+            <div>
+                <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success">Historical Analytics</span>
+                    <span class="badge" style="background: rgba(18,53,36,.8); border: 1px solid var(--border-green); color: var(--text-muted);">
+                        BTS Post-Flight Data
+                    </span>
+                    {% if data_available %}
+                    <span class="badge" style="background: rgba(0,210,211,.15); border: 1px solid #00D2D3; color: #00D2D3;">
+                        {{ row_count|default(100000)|format_number }} Genuine Delayed Flights
+                    </span>
+                    {% endif %}
+                </div>
+                <h2 style="font-size: 1.5rem; margin-bottom: 6px;">Historical Flight Delay Reasons Breakdown</h2>
+                <p style="color: #8EA695; max-width: 820px; font-size: 0.9rem; line-height: 1.65;">
+                    Empirical root-cause analysis based on official Bureau of Transportation Statistics (BTS) post-flight delay records.
+                    Covers five standard categories: Carrier, Weather, Air System (NAS), Late Aircraft, and Security. 
+                    Used strictly for historical insight; never fed into prediction models to avoid target leakage.
+                </p>
+            </div>
+            <div>
+                {% if data_available %}
+                <span class="badge badge-success">
+                    <span class="status-dot"></span> 5 Delay Causes Active
+                </span>
+                {% else %}
+                <span class="badge badge-warning">⚠ Data Unavailable</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if not data_available %}
+    <!-- DATA UNAVAILABILITY NOTICE -->
+    <div class="glass-card" style="padding: 32px; border-color: #FFA502; background: rgba(255,165,2,.05);">
+        <h3 style="color: #FFA502; margin-bottom: 10px;">Delay Reason Columns Not Found in Dataset</h3>
+        <p style="color: #F4FFF5; line-height: 1.7;">
+            The five delay cause columns (<code>AIRLINE_DELAY</code>, <code>WEATHER_DELAY</code>, <code>AIR_SYSTEM_DELAY</code>, 
+            <code>LATE_AIRCRAFT_DELAY</code>, <code>SECURITY_DELAY</code>) were not detected in the loaded dataset.
+            Please ensure the full Kaggle 2015 <code>flights.csv</code> is placed in the <code>dataset/</code> or <code>data/raw/</code> folder.
+        </p>
+    </div>
+    {% else %}
+
+    <!-- MULTI-DIMENSIONAL FILTERS -->
+    <div class="glass-card" style="padding: 22px; background: #0A110D; border-color: rgba(29, 102, 56, 0.8);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h3 style="font-size: 1.05rem; color: #F4FFF5; display: flex; align-items: center; gap: 8px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF88" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filter Delay Reasons Data
+                </h3>
+                <span id="drCountBadge" class="badge badge-success font-mono">Loading records...</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button id="btnDrReset" class="btn btn-outline btn-sm">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Reset
+                </button>
+                <button id="btnDrApply" class="btn btn-primary btn-sm">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="drFilterAirline">Airline</label>
+                <select id="drFilterAirline" class="form-select">
+                    <option value="ALL">All Airlines</option>
+                    {% for a in filters.airlines %}
+                    <option value="{{ a.code }}">{{ a.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="drFilterMonth">Month</label>
+                <select id="drFilterMonth" class="form-select">
+                    <option value="ALL">All Months</option>
+                    {% for m in filters.months %}
+                    <option value="{{ m.value }}">{{ m.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="drFilterOrigin">Origin Airport</label>
+                <select id="drFilterOrigin" class="form-select">
+                    <option value="ALL">All Origins</option>
+                    {% for ap in filters.origin_airports %}
+                    <option value="{{ ap.code }}">{{ ap.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="drFilterDest">Destination Airport</label>
+                <select id="drFilterDest" class="form-select">
+                    <option value="ALL">All Destinations</option>
+                    {% for ap in filters.destination_airports %}
+                    <option value="{{ ap.code }}">{{ ap.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- EMPTY FILTER WARNING BANNER -->
+    <div id="drEmptyBanner" class="glass-card" style="display: none; padding: 22px; border-color: #FFA502; background: rgba(255,165,2,.06);">
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <span style="font-size: 1.6rem;">⚠️</span>
+            <div>
+                <h4 style="color: #FFA502; margin-bottom: 4px;">No Delay Records Matched</h4>
+                <p id="drEmptyMsg" style="color: #F4FFF5; font-size: 0.88rem;">Broaden your filter selection to display historical causes.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5 KPI CARDS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Analyzed Delayed Flights</span><div class="kpi-icon">✈️</div></div>
+            <div id="drKpiFlights" class="kpi-value font-mono">—</div>
+            <div class="kpi-subtext">Flights with recorded cause data</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Total Recorded Delay</span><div class="kpi-icon">⏱️</div></div>
+            <div id="drKpiTotalMins" class="kpi-value font-mono">—</div>
+            <div class="kpi-subtext" id="drKpiTotalHours">Sum of all cause minutes</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Dominant Cause</span><div class="kpi-icon">🔍</div></div>
+            <div id="drKpiTopCause" class="kpi-value" style="font-size: 1.15rem; color: #00FF88;">—</div>
+            <div class="kpi-subtext" id="drKpiTopCausePct">—</div>
+        </div>
+
+        <div class="kpi-card delayed">
+            <div class="kpi-top"><span class="kpi-label">Weather Impacted</span><div class="kpi-icon">🌩️</div></div>
+            <div id="drKpiWeather" class="kpi-value font-mono">—</div>
+            <div class="kpi-subtext">Flights with Weather_Delay &gt; 0</div>
+        </div>
+
+        <div class="kpi-card ontime">
+            <div class="kpi-top"><span class="kpi-label">Carrier Impacted</span><div class="kpi-icon">🛫</div></div>
+            <div id="drKpiAirline" class="kpi-value font-mono">—</div>
+            <div class="kpi-subtext">Flights with Airline_Delay &gt; 0</div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 1: Delay Minutes by Reason (#1) & Affected Flights by Reason (#2) -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">1. Total Delay Minutes by Reason</h4>
+                    <span class="card-subtitle">Aggregated recorded delay minutes per BTS category</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay1"><div class="spinner"></div></div>
+                    <div id="chart_dr_totals" style="width:100%; height:320px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">2. Flights Affected by Each Reason</h4>
+                    <span class="card-subtitle">Count of unique flight operations per delay category</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay2"><div class="spinner"></div></div>
+                    <div id="chart_dr_flight_counts" style="width:100%; height:320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 2: Percentage Contribution (#3) & Delay Reasons by Month (#4) -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">3. Percentage Contribution of Each Reason</h4>
+                    <span class="card-subtitle">Proportional share of total recorded delay minutes</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay3"><div class="spinner"></div></div>
+                    <div id="chart_dr_pie" style="width:100%; height:340px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">4. Delay Reasons by Month</h4>
+                    <span class="card-subtitle">Monthly breakdown across all 5 BTS delay categories (stacked)</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay4"><div class="spinner"></div></div>
+                    <div id="chart_dr_monthly" style="width:100%; height:340px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 3: Delay Reasons by Airline (#5) -->
+    <div class="glass-card">
+        <div class="card-header">
+            <div>
+                <h4 class="card-title">5. Delay Reasons by Airline (Carrier Breakdown)</h4>
+                <span class="card-subtitle">Stacked horizontal bars comparing carrier turnaround vs weather vs late aircraft</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <div class="chart-loading-overlay active" id="drLoadOverlay5"><div class="spinner"></div></div>
+                <div id="chart_dr_airline" style="width:100%; height:380px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 4: Origin Airport (#6) & Destination Airport (#7) -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">6. Delay Reasons by Origin Airport</h4>
+                    <span class="card-subtitle">Top departure hubs — stacked delay minutes by cause</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay6"><div class="spinner"></div></div>
+                    <div id="chart_dr_origin_airport" style="width:100%; height:360px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">7. Delay Reasons by Destination Airport</h4>
+                    <span class="card-subtitle">Top arrival hubs — stacked delay minutes by cause</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="drLoadOverlay7"><div class="spinner"></div></div>
+                    <div id="chart_dr_dest_airport" style="width:100%; height:360px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EMPIRICAL DELAY REASONS SUMMARY TABLE -->
+    <div class="glass-card">
+        <div class="card-header">
+            <div>
+                <h4 class="card-title">Delay Reasons Impact Summary Table</h4>
+                <span class="card-subtitle">Statistical breakdown by cause (recalculated dynamically under active filters)</span>
+            </div>
+            <span class="badge badge-success">Dynamic Table</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Delay Category</th>
+                            <th>Total Minutes</th>
+                            <th>Total Hours</th>
+                            <th>Affected Flights</th>
+                            <th>Contribution (%)</th>
+                            <th>Avg Delay / Flight</th>
+                            <th>Primary Operational Root Factor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drSummaryTableBody">
+                        <tr><td colspan="7" style="text-align:center; padding: 20px; color: var(--text-muted);">Loading delay reasons summary...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <div class="glass-card" style="padding: 20px 24px; border-left: 4px solid var(--border-green); background: #0A110D;">
+        <h4 style="color: #00FF88; margin-bottom: 6px; font-size: 0.9rem;">📋 Analytical &amp; Leakage Disclaimer</h4>
+        <p style="color: #8EA695; font-size: 0.85rem; line-height: 1.65;">
+            These figures are <strong>historical BTS post-flight records</strong> describing why past flights were delayed. 
+            They do not establish the exact cause of any future individual flight. This analysis is purely empirical and historical; 
+            none of these post-flight delay reason columns are used as input features in our machine learning models to strictly prevent target data leakage.
+        </p>
+    </div>
+
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/delay_analysis.js') }}"></script>
+{% endblock %}

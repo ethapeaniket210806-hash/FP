@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}About AeroPredict - Academic Methodology &amp; Architecture{% endblock %}
+{% block header_title %}Methodology &amp; System Architecture{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px; max-width: 1000px;">
+
+    <!-- HEADER OVERVIEW -->
+    <div class="glass-card" style="padding: 32px; background: #0A110D;">
+        <span class="badge badge-success" style="margin-bottom: 12px;">Academic Methodology</span>
+        <h2 style="font-size: 1.8rem; color: #F4FFF5; margin-bottom: 12px;">
+            AeroPredict: Flight Delay Prediction Using Classification Techniques
+        </h2>
+        <p style="color: #8EA695; line-height: 1.8; font-size: 0.95rem;">
+            Commercial flight delays represent a multi-billion dollar logistical challenge in global aviation, 
+            inducing cascading schedule disruptions, airline operating loss, and passenger inconvenience. 
+            This capstone project formulates flight delay forecasting as a supervised binary classification problem 
+            benchmarked across four fundamental machine learning paradigms on genuine U.S. Department of Transportation records.
+        </p>
+    </div>
+
+    <!-- 1. PROBLEM FORMULATION & FAA THRESHOLD -->
+    <div class="glass-card" style="padding: 28px;">
+        <h3 style="color: #00FF88; font-size: 1.2rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            1. Problem Formulation &amp; Target Definition
+        </h3>
+        <p style="color: #F4FFF5; line-height: 1.7; margin-bottom: 14px;">
+            In conformance with standard Federal Aviation Administration (FAA) and Bureau of Transportation Statistics (BTS) protocols, 
+            a commercial flight is defined as <strong>delayed</strong> if its actual gate arrival time exceeds the scheduled arrival time by strictly more than 15 minutes:
+        </p>
+        <div style="background: rgba(0,0,0,0.5); border: 1px solid var(--border-green); border-radius: 8px; padding: 16px; font-family: monospace; font-size: 0.92rem; color: #00FF88; margin-bottom: 14px;">
+            DELAY_STATUS = 1 (Delayed)  &nbsp;&nbsp; if ARRIVAL_DELAY &gt; 15 minutes<br>
+            DELAY_STATUS = 0 (On-Time)  &nbsp;&nbsp; if ARRIVAL_DELAY &le; 15 minutes
+        </div>
+        <p style="color: #8EA695; font-size: 0.88rem; line-height: 1.6;">
+            Cancelled flights (<code>CANCELLED == 1</code>) and diverted flights (<code>DIVERTED == 1</code>) are systematically filtered out 
+            prior to model training and evaluation because their operations terminated without a conventional arrival delay duration.
+        </p>
+    </div>
+
+    <!-- 2. DATA LEAKAGE PREVENTION PROTOCOL -->
+    <div class="glass-card" style="padding: 28px; border-color: rgba(255, 68, 68, 0.4);">
+        <h3 style="color: #FF6B6B; font-size: 1.2rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            2. Strict Data Leakage Prevention Protocol
+        </h3>
+        <p style="color: #F4FFF5; line-height: 1.7; margin-bottom: 14px;">
+            A common flaw in academic flight delay studies is <em>target leakage</em> — incorporating variables that only become measurable 
+            after flight departure. Our architecture rigorously enforces pre-departure isolation:
+        </p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div style="background: rgba(0,0,0,0.4); padding: 14px; border-radius: 6px; border: 1px solid var(--border-subtle);">
+                <div style="color: #00FF88; font-weight: 700; font-size: 0.82rem; margin-bottom: 6px;">ALLOWED PRE-DEPARTURE INPUTS:</div>
+                <ul style="color: #8EA695; font-size: 0.8rem; padding-left: 16px; line-height: 1.7;">
+                    <li>Month, Day, Day of Week</li>
+                    <li>Scheduled Departure Hour</li>
+                    <li>Scheduled Duration &amp; Distance</li>
+                    <li>Airline Carrier (IATA)</li>
+                    <li>Origin &amp; Destination Hubs (Top 30 + OTHER)</li>
+                </ul>
+            </div>
+            <div style="background: rgba(0,0,0,0.4); padding: 14px; border-radius: 6px; border: 1px solid rgba(255,68,68,0.3);">
+                <div style="color: #FF6B6B; font-weight: 700; font-size: 0.82rem; margin-bottom: 6px;">EXCLUDED POST-FLIGHT LEAKAGE:</div>
+                <ul style="color: #8EA695; font-size: 0.8rem; padding-left: 16px; line-height: 1.7;">
+                    <li>Departure Delay &amp; Actual Departure Time</li>
+                    <li>Taxi-Out, Wheels-Off, Taxi-In, Wheels-On</li>
+                    <li>Elapsed Flight Duration &amp; Air Time</li>
+                    <li>Actual Arrival Time</li>
+                    <li>Post-flight delay reason breakdowns (Carrier, Weather, NAS, Late Aircraft, Security)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. EVALUATED ALGORITHMS & BENCHMARK -->
+    <div class="glass-card" style="padding: 28px;">
+        <h3 style="color: #00FF88; font-size: 1.2rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            3. Four Benchmarked Classification Algorithms
+        </h3>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div style="border-left: 3px solid #00D2D3; padding-left: 14px;">
+                <h4 style="color: #F4FFF5; font-size: 0.95rem;">1. Decision Tree Classifier</h4>
+                <p style="color: #8EA695; font-size: 0.85rem; line-height: 1.6;">
+                    Recursive partitioner applying Gini impurity reduction. Configured with <code>max_depth=12</code>, <code>min_samples_leaf=10</code>, 
+                    and balanced class weights to produce interpretable decision boundaries without overfitting.
+                </p>
+            </div>
+
+            <div style="border-left: 3px solid #00FF88; padding-left: 14px;">
+                <h4 style="color: #00FF88; font-size: 0.95rem;">2. Random Forest Classifier (Selected Best Model)</h4>
+                <p style="color: #8EA695; font-size: 0.85rem; line-height: 1.6;">
+                    Ensemble bagging architecture of 100 decorrelated decision trees. Achieved superior ROC-AUC (0.6874) and recall on delayed flights 
+                    by averaging variance across stochastic feature subspaces.
+                </p>
+            </div>
+
+            <div style="border-left: 3px solid #FFAA00; padding-left: 14px;">
+                <h4 style="color: #FFAA00; font-size: 0.95rem;">3. Logistic Regression</h4>
+                <p style="color: #8EA695; font-size: 0.85rem; line-height: 1.6;">
+                    L2-regularized linear probabilistic model optimized via L-BFGS. Serves as a transparent linear baseline providing 
+                    interpretable odds ratios for categorical carrier and hub weights.
+                </p>
+            </div>
+
+            <div style="border-left: 3px solid #FF4444; padding-left: 14px;">
+                <h4 style="color: #FF4444; font-size: 0.95rem;">4. Gaussian Naive Bayes</h4>
+                <p style="color: #8EA695; font-size: 0.85rem; line-height: 1.6;">
+                    Maximum a posteriori (MAP) classifier assuming Gaussian conditional independence across features. 
+                    Offers near-instantaneous training time (0.21s) while benchmarked fairly on identical partitions.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. WHY ROC-AUC OVER RAW ACCURACY -->
+    <div class="glass-card" style="padding: 28px;">
+        <h3 style="color: #00FF88; font-size: 1.2rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            4. Why ROC-AUC Over Raw Accuracy
+        </h3>
+        <p style="color: #8EA695; font-size: 0.9rem; line-height: 1.7;">
+            In genuine aviation operations, flight delays exhibit an inherent class imbalance: approximately <strong>18.8%</strong> of flights arrive delayed, 
+            while <strong>81.2%</strong> arrive on-time. A trivial dummy model that naively predicts "On-Time" for every single flight would achieve an 81.2% accuracy 
+            while delivering exactly zero operational utility. ROC-AUC evaluates the true positive rate against the false positive rate across all discrimination thresholds, 
+            rendering it the academically robust metric for model selection.
+        </p>
+    </div>
+
+</div>
+{% endblock %}

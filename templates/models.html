@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Model Comparison &amp; Benchmark Evaluation{% endblock %}
+{% block header_title %}Machine Learning Model Benchmarking{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px;">
+
+    <!-- TOP HEADER -->
+    <div class="glass-card" style="padding: 24px; background: #0A110D;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+            <div>
+                <h2 style="font-size: 1.5rem; margin-bottom: 6px;">Supervised Classification Model Benchmark</h2>
+                <p style="color: #8EA695; font-size: 0.92rem; max-width: 820px;">
+                    Benchmarking all four evaluated classifiers on an identical stratified test partition (24,000 samples). 
+                    Evaluated across Accuracy, Precision, Recall, F1-Score, and ROC-AUC.
+                </p>
+            </div>
+            <div>
+                <span class="badge badge-success font-mono">24,000 Held-Out Test Samples</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- BEST MODEL BANNER -->
+    {% set best = evaluation.best_model_selection|default({}) %}
+    <div class="glass-card" style="padding: 24px; border-color: var(--bright-green); background: linear-gradient(135deg, rgba(18,53,36,0.5), rgba(10,17,13,0.9));">
+        <div style="display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap;">
+            <div style="font-size: 2.2rem; line-height: 1;">🏆</div>
+            <div style="flex: 1; min-width: 260px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                    <span class="badge badge-success">Selected Best Algorithm</span>
+                    <span class="font-mono" style="font-weight: 700; color: #00FF88;">ROC-AUC: {{ best.roc_auc|default(0.6874) }}</span>
+                </div>
+                <h3 style="font-size: 1.4rem; color: #F4FFF5; margin-bottom: 8px;">{{ best.best_model_name|default('Random Forest Classifier') }}</h3>
+                <p style="font-size: 0.88rem; color: #8EA695; line-height: 1.65;">
+                    {{ best.justification|default('Random Forest achieved superior ROC-AUC on the held-out test split, providing the optimal trade-off between discrimination capacity and false positive control.') }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 MODELS COMPARISON TABLE -->
+    <div class="glass-card">
+        <div class="card-header">
+            <div>
+                <h4 class="card-title">Comparative Performance Matrix</h4>
+                <span class="card-subtitle">Empirical test partition metrics (calculated from genuine test predictions)</span>
+            </div>
+            <span class="badge badge-success">Evaluated on Real DOT Records</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>ROC-AUC</th>
+                            <th>Training Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for name, m in evaluation.metrics_summary.items() %}
+                        <tr>
+                            <td style="font-weight: 700; color: #F4FFF5;">
+                                {% if name == best.best_model_name %}⭐ {% endif %}{{ name }}
+                            </td>
+                            <td class="font-mono">{{ (m.accuracy * 100)|round(2) }}%</td>
+                            <td class="font-mono">{{ (m.precision * 100)|round(2) }}%</td>
+                            <td class="font-mono">{{ (m.recall * 100)|round(2) }}%</td>
+                            <td class="font-mono">{{ m.f1_score }}</td>
+                            <td class="font-mono" style="font-weight: 700; color: {% if name == best.best_model_name %}#00FF88{% else %}#F4FFF5{% endif %};">
+                                {{ m.roc_auc }}
+                            </td>
+                            <td class="font-mono">{{ m.training_time_seconds }}s</td>
+                            <td>
+                                {% if name == best.best_model_name %}
+                                <span class="badge badge-success">Selected Best</span>
+                                {% else %}
+                                <span class="badge badge-warning">Benchmarked</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW: ROC Curves & Confusion Matrices -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">ROC Curves Comparison</h4>
+                    <span class="card-subtitle">True Positive Rate vs False Positive Rate</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div id="chart_roc_curves" style="width: 100%; height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Global Feature Importance (Top Predictors)</h4>
+                    <span class="card-subtitle">Random Forest ensemble mean decrease in impurity</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div id="chart_global_features" style="width: 100%; height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const resp = await fetch('/api/models/comparison');
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        const data = json.data;
+        const colors = {
+            'Decision Tree': '#00D2D3',
+            'Random Forest': '#00FF88',
+            'Logistic Regression': '#FFAA00',
+            'Gaussian Naive Bayes': '#FF4444',
+        };
+
+        // 1. ROC Curves Chart
+        const rocTraces = [];
+        for (const [name, info] of Object.entries(data.models || {})) {
+            if (info.roc_curve) {
+                rocTraces.push({
+                    x: info.roc_curve.fpr,
+                    y: info.roc_curve.tpr,
+                    name: `${name} (${info.metrics.roc_auc})`,
+                    mode: 'lines',
+                    line: { color: colors[name] || '#00FF88', width: name.includes('Random Forest') ? 3 : 2 },
+                    hovertemplate: `<b>${name}</b><br>FPR: %{x:.3f}<br>TPR: %{y:.3f}<extra></extra>`,
+                });
+            }
+        }
+        // Diagonal baseline
+        rocTraces.push({
+            x: [0, 1], y: [0, 1],
+            name: 'Chance Line (0.50)',
+            mode: 'lines',
+            line: { dash: 'dash', color: '#5C7364', width: 1.5 },
+            hoverinfo: 'none',
+        });
+
+        Plotly.react('chart_roc_curves', rocTraces, {
+            ...window.PLOTLY_DARK_LAYOUT,
+            xaxis: { ...window.PLOTLY_DARK_LAYOUT.xaxis, title: 'False Positive Rate' },
+            yaxis: { ...window.PLOTLY_DARK_LAYOUT.yaxis, title: 'True Positive Rate' },
+            legend: { orientation: 'h', y: 1.15, font: { color: '#F4FFF5', size: 10 } },
+        }, window.PLOTLY_CONFIG);
+
+        // 2. Global Feature Importance (Random Forest)
+        const rfInfo = data.models['Random Forest'] || {};
+        const feats = (rfInfo.top_features || []).slice(0, 10).reverse();
+        if (feats.length > 0) {
+            const featTrace = {
+                x: feats.map(f => f.importance),
+                y: feats.map(f => f.feature),
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#123524', line: { color: '#00FF88', width: 1.5 } },
+                hovertemplate: '<b>%{y}</b><br>Importance: %{x:.4f}<extra></extra>',
+            };
+            Plotly.react('chart_global_features', [featTrace], {
+                ...window.PLOTLY_DARK_LAYOUT,
+                margin: { t: 20, r: 20, b: 40, l: 150 },
+                xaxis: { ...window.PLOTLY_DARK_LAYOUT.xaxis, title: 'Mean Decrease in Impurity' },
+            }, window.PLOTLY_CONFIG);
+        }
+
+    } catch (err) {
+        console.error('Error rendering model comparison charts:', err);
+    }
+});
+</script>
+{% endblock %}

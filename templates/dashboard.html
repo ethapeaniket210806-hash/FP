@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Interactive Flight Delay Analytics Dashboard{% endblock %}
+{% block header_title %}Power BI-Style Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 28px;">
+
+    <!-- MULTI-DIMENSIONAL FILTER BAR -->
+    <div class="glass-card" style="padding: 22px; background: #0A110D; border-color: rgba(29, 102, 56, 0.8);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h3 style="font-size: 1.1rem; color: #F4FFF5; display: flex; align-items: center; gap: 8px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF88" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Multi-Dimensional Dynamic Slicers
+                </h3>
+                <span id="filteredCountBadge" class="badge badge-success font-mono">
+                    {{ filters.total_dataset_rows|default(100000)|format_number }} Matching Flights
+                </span>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button id="btnResetFilters" class="btn btn-outline btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Reset Filters
+                </button>
+                <button id="btnApplyFilters" class="btn btn-primary btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+            <!-- Airline -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterAirline">Airline</label>
+                <select id="filterAirline" class="form-select dashboard-filter">
+                    <option value="ALL">All Airlines</option>
+                    {% for item in filters.airlines %}
+                    <option value="{{ item.code }}">{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Month -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterMonth">Month</label>
+                <select id="filterMonth" class="form-select dashboard-filter">
+                    <option value="ALL">All Months (Jan - Dec)</option>
+                    {% for item in filters.months %}
+                    <option value="{{ item.value }}">{{ item.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Day of Week -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterDayOfWeek">Day of Week</label>
+                <select id="filterDayOfWeek" class="form-select dashboard-filter">
+                    <option value="ALL">All Days (Mon - Sun)</option>
+                    {% for item in filters.days_of_week %}
+                    <option value="{{ item.value }}">{{ item.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Origin Airport -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterOrigin">Origin Airport</label>
+                <select id="filterOrigin" class="form-select dashboard-filter">
+                    <option value="ALL">All Origins</option>
+                    {% for item in filters.origin_airports %}
+                    <option value="{{ item.code }}">{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Destination Airport -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterDest">Destination Airport</label>
+                <select id="filterDest" class="form-select dashboard-filter">
+                    <option value="ALL">All Destinations</option>
+                    {% for item in filters.destination_airports %}
+                    <option value="{{ item.code }}">{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Delay Status -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filterDelayStatus">Delay Status</label>
+                <select id="filterDelayStatus" class="form-select dashboard-filter">
+                    <option value="ALL">All Flights (On-Time + Delayed)</option>
+                    <option value="1">Delayed Only (&gt;15 min)</option>
+                    <option value="0">On-Time Only (≤15 min)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- ZERO MATCHES WARNING BANNER -->
+    <div id="dashboardEmptyBanner" class="glass-card" style="display: none; padding: 22px; border-color: #FFA502; background: rgba(255, 165, 2, 0.08);">
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <span style="font-size: 1.8rem;">⚠️</span>
+            <div>
+                <h4 style="color: #FFA502; margin-bottom: 4px;">Zero Matching Flights Found</h4>
+                <p id="dashboardEmptyMsg" style="color: #F4FFF5; font-size: 0.9rem;">No flights matched your filter combination. Please broaden your selection.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 MAIN KPI CARDS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Total Flights</span>
+                <div class="kpi-icon">✈️</div>
+            </div>
+            <div id="kpiTotalFlights" class="kpi-value font-mono">-</div>
+            <div class="kpi-subtext" id="kpiFilterRatio">Active filtered sample</div>
+        </div>
+
+        <div class="kpi-card ontime">
+            <div class="kpi-top">
+                <span class="kpi-label">On-Time Flights</span>
+                <div class="kpi-icon">✅</div>
+            </div>
+            <div id="kpiOntimeFlights" class="kpi-value font-mono">-</div>
+            <div class="kpi-subtext" id="kpiOntimePct">Within 15 min window</div>
+        </div>
+
+        <div class="kpi-card delayed">
+            <div class="kpi-top">
+                <span class="kpi-label">Delayed Flights</span>
+                <div class="kpi-icon">⏱️</div>
+            </div>
+            <div id="kpiDelayedFlights" class="kpi-value font-mono">-</div>
+            <div class="kpi-subtext" id="kpiDelayedSub">Arrival delay &gt; 15 mins</div>
+        </div>
+
+        <div class="kpi-card delayed">
+            <div class="kpi-top">
+                <span class="kpi-label">Delay Percentage</span>
+                <div class="kpi-icon">%</div>
+            </div>
+            <div id="kpiDelayPct" class="kpi-value font-mono">-</div>
+            <div class="kpi-subtext">Target Class 1 Proportion</div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 1: Distribution & Monthly Trend -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">On-Time vs Delayed Distribution</h4>
+                    <span class="card-subtitle">Punctuality ratio (≤15 min vs &gt;15 min)</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay1"><div class="spinner"></div></div>
+                    <div id="chart_delay_dist" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Monthly Delay Trends</h4>
+                    <span class="card-subtitle">Seasonal delay rate fluctuations across calendar months</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay2"><div class="spinner"></div></div>
+                    <div id="chart_monthly_trend" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 2: Airline & Day of Week -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Airline-Wise Delay Analysis</h4>
+                    <span class="card-subtitle">Carrier delay rate rankings under active filters</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay3"><div class="spinner"></div></div>
+                    <div id="chart_airline_delays" style="width: 100%; height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Day-Wise Delay Analysis</h4>
+                    <span class="card-subtitle">Weekly day-of-week travel congestion dynamics</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay4"><div class="spinner"></div></div>
+                    <div id="chart_dow_delays" style="width: 100%; height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 3: Origin & Destination Airport Hubs -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Origin Airport Analysis</h4>
+                    <span class="card-subtitle">Top departure hub congestion delay rates</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay5"><div class="spinner"></div></div>
+                    <div id="chart_origin_delays" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Destination Airport Analysis</h4>
+                    <span class="card-subtitle">Top arrival hub turnaround delay rates</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay6"><div class="spinner"></div></div>
+                    <div id="chart_dest_delays" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS ROW 4: Diurnal Hour Pattern & Distance Correlation -->
+    <div class="charts-grid-2">
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Hourly Scheduled Departure Pattern</h4>
+                    <span class="card-subtitle">24-hour diurnal cascading turnaround delay wave</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay7"><div class="spinner"></div></div>
+                    <div id="chart_hourly_delays" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header">
+                <div>
+                    <h4 class="card-title">Flight Distance vs Delay Vulnerability</h4>
+                    <span class="card-subtitle">Binned distance ranges (<500 mi to >2000 mi)</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <div class="chart-loading-overlay active" id="loadOverlay8"><div class="spinner"></div></div>
+                    <div id="chart_distance_delay" style="width: 100%; height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POWER BI DYNAMIC TABLE: CARRIER PERFORMANCE -->
+    <div class="glass-card">
+        <div class="card-header">
+            <div>
+                <h4 class="card-title">Carrier Punctuality &amp; Volume Summary Table</h4>
+                <span class="card-subtitle">Real-time dynamic recalculations reflecting active filters</span>
+            </div>
+            <span class="badge badge-success">Dynamic Grid</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="data-table-container">
+                <table class="data-table" id="dashboardCarrierTable">
+                    <thead>
+                        <tr>
+                            <th>Carrier Code</th>
+                            <th>Airline Name</th>
+                            <th>Total Flights</th>
+                            <th>Delayed Flights</th>
+                            <th>On-Time Flights</th>
+                            <th>Delay Rate (%)</th>
+                            <th>On-Time Rate (%)</th>
+                            <th>Avg Distance (mi)</th>
+                            <th>Avg Duration (min)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="carrierTableBody">
+                        <tr><td colspan="9" style="text-align:center; padding: 20px; color: var(--text-muted);">Loading carrier records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
